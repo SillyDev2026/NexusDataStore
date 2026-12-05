@@ -44,7 +44,7 @@ function NexusReceipts:ProcessReceipt(receipt: any): Enum.ProductPurchaseDecisio
 	if not profile or not profile:IsActive() then return retry end
 	local succeeded, _, status = profile:Mutate(function(draft: {[string]: any})
 		local processed = draft[self.Field]
-		if typeof(processed) ~= "table" then return false end
+		if typeof(processed) ~= "table" then error("INVALID_RECEIPT_LEDGER", 0) end
 		if processed[purchaseId] == true then return false end
 		grant(draft, receipt)
 		processed[purchaseId] = true
