@@ -61,5 +61,16 @@ receiptTest("Unknown products and invalid receipt IDs are never granted", functi
 	assert(session.Data.Coins == 10)
 end)
 
+receiptTest("Malformed receipt ledger never acknowledges or saves a purchase", function()
+	local service, session, _, saves = newReceiptFixture()
+	session.Data.ProcessedReceipts = "invalid"
+	local receipt = {PlayerId = 42, ProductId = 111, PurchaseId = "malformed"}
+	assert(service:ProcessReceipt(receipt) == "RETRY")
+	assert(session.Data.Coins == 10 and saves() == 0)
+	session.Data.ProcessedReceipts = {}
+	assert(service:ProcessReceipt(receipt) == "GRANTED")
+	assert(session.Data.Coins == 60 and saves() == 1)
+end)
+
 print(string.format("v9 receipt tests: %d passed, %d failed", receiptPassed, receiptFailed))
 assert(receiptFailed == 0, "Receipt regressions failed")
