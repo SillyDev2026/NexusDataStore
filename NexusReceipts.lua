@@ -5,13 +5,14 @@
 -- Optional receipt adapter for NexusDataStore v9.
 -- A grant and its receipt ID must enter the same persistent profile snapshot.
 -- The callback is non-yielding, server-owned, and must have no external side effects.
+-- A grant callback may return false to reject a purchase without persisting it.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 
 local NexusReceipts = {}
 NexusReceipts.__index = NexusReceipts
 
-export type Grant = (draft: {[string]: any}, receipt: any) -> ()
+export type Grant = (draft: {[string]: any}, receipt: any) -> boolean?
 export type Grants = {[number]: Grant}
 
 function NexusReceipts.new(store: any, grants: Grants, receiptPath: string?): any
@@ -44,9 +45,11 @@ function NexusReceipts:ProcessReceipt(receipt: any): Enum.ProductPurchaseDecisio
 	if not profile or not profile:IsActive() then return retry end
 	local succeeded, _, status = profile:Mutate(function(draft: {[string]: any})
 		local processed = draft[self.Field]
-		if typeof(processed) ~= "table" then return false end
-		if processed[purchaseId] == true then return false end
-		grant(draft, receipt)
+		if typeof(processed) ~= "table" then error("INVALID_RECEIPT_LEDGER", 0) end
+		local entry = processed[purchaseId]
+		if entry == true then return false end
+		if entry ~= nil then error("INVALID_RECEIPT_ENTRY", 0) end
+		if grant(draft, receipt) == false then error("GRANT_REJECTED", 0) end
 		processed[purchaseId] = true
 		return "GRANTED"
 	end)
