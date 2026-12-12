@@ -45,8 +45,10 @@ function NexusReceipts:ProcessReceipt(receipt: any): Enum.ProductPurchaseDecisio
 	local succeeded, _, status = profile:Mutate(function(draft: {[string]: any})
 		local processed = draft[self.Field]
 		if typeof(processed) ~= "table" then error("INVALID_RECEIPT_LEDGER", 0) end
-		if processed[purchaseId] == true then return false end
-		grant(draft, receipt)
+		local entry = processed[purchaseId]
+		if entry == true then return false end
+		if entry ~= nil then error("INVALID_RECEIPT_ENTRY", 0) end
+		if grant(draft, receipt) == false then error("GRANT_REJECTED", 0) end
 		processed[purchaseId] = true
 		return "GRANTED"
 	end)
