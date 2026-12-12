@@ -5,13 +5,14 @@
 -- Optional receipt adapter for NexusDataStore v9.
 -- A grant and its receipt ID must enter the same persistent profile snapshot.
 -- The callback is non-yielding, server-owned, and must have no external side effects.
+-- A grant callback may return false to reject a purchase without persisting it.
 local Players = game:GetService("Players")
 local MarketplaceService = game:GetService("MarketplaceService")
 
 local NexusReceipts = {}
 NexusReceipts.__index = NexusReceipts
 
-export type Grant = (draft: {[string]: any}, receipt: any) -> ()
+export type Grant = (draft: {[string]: any}, receipt: any) -> boolean?
 export type Grants = {[number]: Grant}
 
 function NexusReceipts.new(store: any, grants: Grants, receiptPath: string?): any
